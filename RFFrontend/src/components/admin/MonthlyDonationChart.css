@@ -1,0 +1,96 @@
+.monthly-donation-card {
+  background: #fff;
+  padding: 22px;
+  border-radius: 12px;
+  margin-top: 24px;
+  box-shadow: 0 2px 10px #0000000d;
+}
+
+.monthly-donation-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.monthly-donation-heading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.monthly-donation-heading p {
+  color: #777;
+  font-size: 13px;
+}
+
+.monthly-donation-chart {
+  display: flex;
+  justify-content: space-around;
+  align-items: end;
+  gap: 12px;
+  min-height: 210px;
+  margin-top: 20px;
+}
+
+.monthly-donation-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.monthly-donation-count,
+.monthly-donation-month {
+  font-size: 12px;
+  color: #555;
+}
+
+.monthly-donation-bar-area {
+  height: 155px;
+  display: flex;
+  align-items: end;
+}
+
+.monthly-donation-bar {
+  width: 28px;
+  max-width: 100%;
+  background: #16a36a;
+  border-radius: 6px 6px 0 0;
+}
+
+.monthly-donation-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #eee;
+  font-size: 13px;
+  color: #555;
+}
+
+.monthly-donation-message,
+.monthly-donation-error {
+  padding: 20px 0;
+  font-size: 14px;
+}
+
+.monthly-donation-error {
+  color: #dc3545;
+}
+
+@media (max-width: 600px) {
+  .monthly-donation-card {
+    padding: 15px;
+  }
+
+  .monthly-donation-chart {
+    gap: 5px;
+  }
+
+  .monthly-donation-bar {
+    width: 20px;
+  }
+
+  .monthly-donation-month {
+    font-size: 10px;
+  }
+}

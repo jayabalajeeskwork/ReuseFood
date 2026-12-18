@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const api = axios.create({
@@ -8,10 +9,19 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access");
+  const isPublicRequest =
+    config.url?.includes("auth/login/") ||
+    config.url?.includes("auth/volunteer/register/") ||
+    config.url?.includes("auth/restaurant/register/");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (isPublicRequest) {
+    delete config.headers.Authorization;
+  } else {
+    const token = localStorage.getItem("access");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   return config;

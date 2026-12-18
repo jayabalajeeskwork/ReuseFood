@@ -10,6 +10,8 @@ import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import ManageUsers from "./pages/admin/ManageUsers";
 import AdminProfile from "./pages/admin/AdminProfile";
+import FoodDonations from "./pages/admin/FoodDonations";
+import Reports from "./pages/admin/Reports";
 
 import VolunteerLayout from "./layouts/VolunteerLayout";
 import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard";
@@ -18,6 +20,8 @@ import VolunteerProfile from "./pages/volunteer/VolunteerProfile";
 import RestaurantLayout from "./layouts/RestaurantLayout";
 import RestaurantDashboard from "./pages/restaurant/RestaurantDashboard";
 import RestaurantProfile from "./pages/restaurant/RestaurantProfile";
+import AddFoodOrder from "./pages/restaurant/AddFoodOrder";
+import MyFoodOrders from "./pages/restaurant/MyFoodOrders";
 
 function App() {
   return (
@@ -41,6 +45,8 @@ function App() {
         >
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<ManageUsers />} />
+          <Route path="donations" element={<FoodDonations />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="profile" element={<AdminProfile />} />
         </Route>
 
@@ -68,6 +74,8 @@ function App() {
         >
           <Route path="dashboard" element={<RestaurantDashboard />} />
           <Route path="profile" element={<RestaurantProfile />} />
+          <Route path="add-order" element={<AddFoodOrder />} />
+          <Route path="orders" element={<MyFoodOrders />} />
         </Route>
 
         {/* Invalid Routes */}

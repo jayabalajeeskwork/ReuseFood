@@ -6,31 +6,65 @@ import {
   Store,
   HeartHandshake,
   Utensils,
+  Package,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
   ArrowRight,
+  RefreshCw,
 } from "lucide-react";
+import DonationStatusOverview from "../../components/admin/DonationStatusOverview";
+import MonthlyDonationChart from "../../components/admin/MonthlyDonationChart";
 import api from "../../services/api";
 import "./AdminDashboard.css";
-
+import RecentFoodOrders from "../../components/admin/RecentFoodOrders";
 function AdminDashboard() {
   const [users, setUsers] = useState([]);
+  const [orderStats, setOrderStats] = useState({});
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
+
+  const fetchDashboardData = async () => {
+    setError("");
+
+    try {
+      const [usersResult, ordersResult] = await Promise.allSettled([
+        api.get("users/admin/manage/"),
+        api.get("orders/admin/dashboard-stats/"),
+      ]);
+
+      if (usersResult.status === "fulfilled") {
+        setUsers(usersResult.value.data.users || []);
+      } else {
+        setError("Unable to load user information.");
+      }
+
+      if (ordersResult.status === "fulfilled") {
+        setOrderStats(ordersResult.value.data);
+      } else {
+        setError((previous) =>
+          previous
+            ? `${previous} Food order statistics could not be loaded.`
+            : "Unable to load food order statistics."
+        );
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
-  const fetchDashboardData = async () => {
-    try {
-      const response = await api.get("users/admin/manage/");
-      setUsers(response.data.users || []);
-    } catch (error) {
-      setError("Unable to load dashboard information.");
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await fetchDashboardData();
   };
 
   const volunteers = users.filter(
@@ -69,14 +103,48 @@ function AdminDashboard() {
     },
     {
       title: "Food Donations",
-      value: 0,
+      value: orderStats.total_orders ?? 0,
       icon: Utensils,
       color: "purple",
+    },
+    {
+      title: "Active Orders",
+      value: orderStats.active_orders ?? 0,
+      icon: Package,
+      color: "green",
+    },
+    {
+      title: "In Process",
+      value: orderStats.in_process_orders ?? 0,
+      icon: Clock,
+      color: "blue",
+    },
+    {
+      title: "Completed Pickups",
+      value: orderStats.completed_orders ?? 0,
+      icon: CheckCircle,
+      color: "green",
+    },
+    {
+      title: "Not Picked Up",
+      value: orderStats.not_picked_up_orders ?? 0,
+      icon: XCircle,
+      color: "orange",
+    },
+    {
+      title: "Expired Orders",
+      value: orderStats.expired_orders ?? 0,
+      icon: AlertCircle,
+      color: "red",
     },
   ];
 
   if (loading) {
-    return <div className="dashboard-loading">Loading dashboard...</div>;
+    return (
+      <div className="dashboard-loading">
+        Loading dashboard...
+      </div>
+    );
   }
 
   return (
@@ -87,9 +155,20 @@ function AdminDashboard() {
           <p>Monitor and manage your ReuseFood platform.</p>
         </div>
 
-        <button onClick={() => navigate("/admin/users")}>
-          Manage Users <ArrowRight size={17} />
-        </button>
+        <div className="dashboard-heading-actions">
+          <button
+            className="dashboard-refresh"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw size={16} />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+
+          <button onClick={() => navigate("/admin/users")}>
+            Manage Users <ArrowRight size={17} />
+          </button>
+        </div>
       </div>
 
       {error && <p className="dashboard-error">{error}</p>}
@@ -112,6 +191,8 @@ function AdminDashboard() {
           );
         })}
       </div>
+<MonthlyDonationChart />
+<DonationStatusOverview />
 
       <div className="recent-users">
         <div className="recent-heading">
@@ -126,7 +207,9 @@ function AdminDashboard() {
         </div>
 
         {recentUsers.length === 0 ? (
-          <p className="empty-users">No registered users found.</p>
+          <p className="empty-users">
+            No registered users found.
+          </p>
         ) : (
           <div className="recent-table-wrapper">
             <table>
@@ -158,7 +241,9 @@ function AdminDashboard() {
                       </span>
                     </td>
                     <td>
-                      {new Date(user.date_joined).toLocaleDateString()}
+                      {new Date(
+                        user.date_joined
+                      ).toLocaleDateString("en-IN")}
                     </td>
                   </tr>
                 ))}
@@ -167,6 +252,8 @@ function AdminDashboard() {
           </div>
         )}
       </div>
+
+    <RecentFoodOrders />
     </div>
   );
 }

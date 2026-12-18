@@ -2,7 +2,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { LayoutDashboard, User, LogOut, Utensils } from "lucide-react";
 import "./RestaurantLayout.css";
-
+import { PlusCircle } from "lucide-react";
 function RestaurantLayout() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -28,7 +28,13 @@ function RestaurantLayout() {
           <NavLink to="/restaurant/dashboard">
             <LayoutDashboard size={18} /> Dashboard
           </NavLink>
+<NavLink to="/restaurant/add-order">
+  <PlusCircle size={18} /> Add Food Order
+</NavLink>
 
+<NavLink to="/restaurant/orders">
+  My Food Orders
+</NavLink>
           <NavLink to="/restaurant/profile">
             <User size={18} /> My Profile
           </NavLink>

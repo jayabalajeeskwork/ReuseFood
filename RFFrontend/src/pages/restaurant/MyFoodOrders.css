@@ -1,0 +1,210 @@
+
+.my-food-orders { padding: 24px; }
+.orders-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 24px; }
+.orders-heading h2 { margin: 0 0 6px; }
+.orders-heading p, .orders-summary-card p { color: #777; margin: 0; }
+.refresh-orders, .view-order-button { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border: 1px solid #ddd; border-radius: 7px; background: white; cursor: pointer; }
+.orders-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.orders-summary-card { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid #eee; border-radius: 10px; }
+.orders-summary-card h3 { margin: 0 0 5px; }
+.orders-table-wrapper { overflow-x: auto; background: white; border: 1px solid #eee; border-radius: 10px; }
+.orders-table { width: 100%; border-collapse: collapse; min-width: 950px; }
+.orders-table th, .orders-table td { padding: 14px; text-align: left; border-bottom: 1px solid #eee; }
+.orders-table th { background: #f8fafc; }
+.order-code { font-weight: 600; white-space: nowrap; }
+.order-food-name { margin-bottom: 7px; }
+.order-food-name span, .orders-table td small { display: block; color: #777; font-size: 12px; margin-top: 3px; }
+.order-status { display: inline-block; padding: 5px 9px; border-radius: 20px; background: #eee; font-size: 12px; white-space: nowrap; }
+.order-status.active { background: #dcfce7; color: #166534; }
+.order-status.in-process { background: #dbeafe; color: #1d4ed8; }
+.order-status.completed { background: #e0e7ff; color: #4338ca; }
+.order-status.expired, .order-status.not-picked-up { background: #fee2e2; color: #b91c1c; }
+.not-assigned { color: #888; font-size: 13px; }
+.orders-empty, .orders-message { padding: 50px 15px; text-align: center; color: #777; }
+.orders-empty h3 { color: #222; }
+.orders-error { padding: 12px; margin-bottom: 15px; color: #b91c1c; background: #fee2e2; border-radius: 7px; }
+.order-modal-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 15px; background: #0008; }
+.order-modal { width: 100%; max-width: 550px; max-height: 85vh; overflow-y: auto; padding: 22px; background: white; border-radius: 12px; }
+.order-modal-heading { display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+.order-modal-heading h3 { margin: 0 0 5px; }
+.order-modal-heading p { color: #777; margin: 0; }
+.order-modal-heading button { border: 0; background: none; font-size: 27px; cursor: pointer; }
+.order-modal-content h4 { margin: 20px 0 10px; }
+.modal-food-item, .modal-contact { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #eee; }
+.modal-contact { flex-direction: column; }
+.modal-contact span { color: #777; }
+.modal-address { display: flex; gap: 8px; line-height: 1.6; }
+@media (max-width: 650px) { .my-food-orders { padding: 15px; } .orders-heading { align-items: flex-start; } .orders-summary { grid-template-columns: 1fr; } .order-modal { padding: 16px; } }
+
+.order-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.edit-order-button,
+.delete-order-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.edit-order-button { background: #e8f1ff; color: #2457a7; }
+.delete-order-button { background: #ffebeb; color: #c62828; }
+
+.order-locked-message {
+  display: block;
+  color: #b45309;
+  margin-top: 6px;
+}
+
+.edit-order-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.order-edit-content {
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.order-edit-content h4 {
+  margin: 12px 0 3px;
+}
+
+.order-edit-content input,
+.order-edit-content select,
+.edit-food-row input,
+.edit-food-row select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.edit-food-row,
+.edit-person-fields {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.edit-food-row {
+  grid-template-columns: 2fr 1fr 1fr auto;
+}
+
+.remove-edit-item,
+.add-edit-item {
+  padding: 9px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.remove-edit-item { color: #c62828; background: #ffebeb; }
+.add-edit-item { color: #2457a7; background: #e8f1ff; }
+
+.edit-person-fields {
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+}
+
+.edit-order-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 18px;
+  border-top: 1px solid #eee;
+}
+
+.edit-order-actions button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.edit-order-actions button:last-child {
+  background: #2457a7;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .edit-food-row { grid-template-columns: 1fr 1fr; }
+  .edit-order-modal { width: 95%; }
+}
+
+/* Pickup Attempt History */
+
+.pickup-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.pickup-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pickup-history-card {
+  padding: 13px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.pickup-history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.pickup-history-status {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-completed {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.history-not-picked {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.pickup-history-card p {
+  color: #666;
+  font-size: 13px;
+  margin: 8px 0;
+}
+
+.pickup-history-card small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #777;
+}
+
+.no-pickup-history {
+  padding: 13px;
+  color: #777;
+  background: #f8fafc;
+  border-radius: 7px;
+  font-size: 13px;
+}

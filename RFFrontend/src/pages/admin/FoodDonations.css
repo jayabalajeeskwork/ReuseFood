@@ -1,0 +1,228 @@
+.food-donations-page {
+  padding: 24px;
+}
+
+.food-donations-heading,
+.food-donations-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.food-donations-heading h2 {
+  margin: 0;
+}
+
+.food-donations-heading p {
+  color: #777;
+  font-size: 14px;
+}
+
+.food-donations-heading button,
+.food-donations-filters button,
+.food-donation-view {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #16845b;
+  color: white;
+  cursor: pointer;
+}
+
+.food-donations-filters {
+  margin-top: 22px;
+}
+
+.food-donations-filters form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  flex: 1;
+  max-width: 550px;
+}
+
+.food-donations-filters input {
+  flex: 1;
+  min-width: 100px;
+  border: 0;
+  outline: 0;
+  padding: 7px;
+}
+
+.food-donations-filters select {
+  padding: 11px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.food-donations-count {
+  margin: 20px 0 12px;
+  color: #555;
+  font-size: 14px;
+}
+
+.food-donations-table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 10px;
+}
+
+.food-donations-table {
+  width: 100%;
+  min-width: 950px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.food-donations-table th,
+.food-donations-table td {
+  padding: 13px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+}
+
+.food-donations-table th {
+  background: #f8faf9;
+}
+
+.food-donation-code {
+  color: #16845b;
+  font-weight: 600;
+}
+
+.food-donation-status {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  background: #eee;
+  white-space: nowrap;
+}
+
+.food-donation-status.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.food-donation-status.in-process {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.food-donation-status.completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.food-donation-status.not-picked-up,
+.food-donation-status.expired {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.food-donation-view {
+  background: #e7f5ee;
+  color: #16845b;
+}
+
+.food-donations-message,
+.food-donations-error,
+.food-donations-empty {
+  padding: 30px;
+  text-align: center;
+  color: #777;
+}
+
+.food-donations-error {
+  color: #dc2626;
+}
+
+.food-donation-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #0008;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+}
+
+.food-donation-modal {
+  background: white;
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.food-donation-modal-heading {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 12px;
+}
+
+.food-donation-modal-heading h3 {
+  margin: 0;
+}
+
+.food-donation-modal-heading p {
+  color: #16845b;
+  font-size: 13px;
+}
+
+.food-donation-modal-heading button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.food-donation-details {
+  padding-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.food-donation-details h4 {
+  margin: 20px 0 8px;
+  color: #16845b;
+}
+
+.food-donation-details p {
+  margin: 5px 0;
+}
+
+.food-donation-attempt {
+  background: #f8faf9;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .food-donations-page {
+    padding: 15px;
+  }
+
+  .food-donations-filters form {
+    max-width: 100%;
+  }
+
+  .food-donations-filters select {
+    width: 100%;
+  }
+
+  .food-donation-modal {
+    padding: 16px;
+  }
+}

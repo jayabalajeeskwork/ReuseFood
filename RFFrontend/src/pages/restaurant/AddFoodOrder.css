@@ -1,0 +1,26 @@
+
+.add-food-order h2 { margin: 0 0 8px; }
+.order-subtitle, .order-section > p { color: #777; }
+.order-section { background: white; padding: 24px; margin: 22px 0; border: 1px solid #eee; border-radius: 10px; }
+.order-section h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; }
+.food-item-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; margin: 20px 0; }
+.order-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 18px; }
+.order-section label { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 500; }
+.order-section input:not([type="checkbox"]), .order-section select, .order-section textarea { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #ddd; border-radius: 6px; font: inherit; }
+.order-section textarea { min-height: 85px; resize: vertical; }
+.order-wide { grid-column: 1 / -1; }
+.add-food-button, .create-order-button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; background: #16834a; color: white; border: 0; border-radius: 6px; cursor: pointer; }
+.remove-food { padding: 10px; color: #d33; background: #fff1f1; border: 0; border-radius: 6px; cursor: pointer; }
+.remove-food:disabled { opacity: .35; cursor: not-allowed; }
+.order-field { max-width: 250px; }
+.order-hint, .contact-person small { display: block; color: #777; margin-top: 8px; }
+.same-address-option { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px !important; margin: 20px 0; }
+.same-address-option input { width: 17px; height: 17px; }
+.hotel-address, .contact-person { padding: 16px; margin-top: 15px; background: #f7faf8; border: 1px solid #e5eee8; border-radius: 8px; }
+.hotel-address p { margin: 7px 0; color: #666; }
+.contact-person h4 { margin: 0; }
+.order-success, .order-error { padding: 12px; border-radius: 6px; margin: 15px 0; }
+.order-success { background: #e8f5ed; color: #16834a; }
+.order-error { background: #fdecec; color: #c62828; }
+.create-order-button { margin: 5px 0 30px; padding: 13px 22px; }
+@media (max-width: 700px) { .food-item-row { grid-template-columns: 1fr 1fr; } .food-item-row label:first-child { grid-column: 1 / -1; } .order-grid { grid-template-columns: 1fr; } .order-wide { grid-column: auto; } .order-section { padding: 17px; } }

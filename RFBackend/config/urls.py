@@ -5,4 +5,5 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
     path('api/auth/', include('authentication.urls')),
     path('api/users/', include('users.urls')),
+    path("api/orders/", include("orders.urls")),
 ]

@@ -1,0 +1,130 @@
+.recent-food-orders {
+  background: #fff;
+  padding: 22px;
+  margin-top: 24px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px #0000000d;
+}
+
+.recent-food-orders-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.recent-food-orders-heading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.recent-food-orders-heading p {
+  color: #777;
+  font-size: 13px;
+}
+
+.recent-food-refresh {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.recent-food-table-wrapper {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.recent-food-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+  font-size: 13px;
+}
+
+.recent-food-table th,
+.recent-food-table td {
+  padding: 13px 12px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.recent-food-table th {
+  background: #f8faf9;
+  color: #555;
+}
+
+.recent-food-order-code {
+  font-weight: 600;
+  color: #16845b;
+}
+
+.recent-food-items {
+  max-width: 220px;
+}
+
+.recent-food-table small {
+  display: block;
+  color: #777;
+  margin-top: 4px;
+}
+
+.recent-food-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  background: #eee;
+  white-space: nowrap;
+}
+
+.recent-food-status.active {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.recent-food-status.in-process {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.recent-food-status.completed {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.recent-food-status.not-picked-up,
+.recent-food-status.expired {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.recent-food-message,
+.recent-food-error,
+.recent-food-empty {
+  padding: 25px 0;
+  text-align: center;
+  color: #777;
+}
+
+.recent-food-error {
+  color: #dc2626;
+}
+
+.recent-food-empty svg {
+  color: #999;
+}
+
+@media (max-width: 600px) {
+  .recent-food-orders {
+    padding: 15px;
+  }
+
+  .recent-food-orders-heading {
+    align-items: flex-start;
+  }
+}
