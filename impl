@@ -1,0 +1,14 @@
+use UNUSED FOOD REDISTRIBUTION PLATFORM ABSTRACT The Unused Food Redistribution Platform is a web-based application developed to reduce food wastage by connecting food donors with people and organizations in need of food. A large amount of edible food is wasted every day by restaurants, hotels, supermarkets, and individuals due to excess preparation and unsold food. At the same time, many people struggle to access sufficient food. This project aims to bridge this gap by providing a common digital platform for sharing and redistributing unused food. The system allows donors to register and upload details of available surplus food, including food name, quantity, preparation time, expiry time, and pickup location. Registered NGOs, charities, and volunteers can browse available food donations and submit requests based on their requirements. The platform enables donors to manage requests and update the donation status. It also provides an administrator module to manage users, monitor donations, react and maintain the overall system. The proposed system will be developed using Python with Django Framework for backend development, HTML, CSS, JavaScript, and Bootstrap for frontend development, and MySQL for database management. Visual Studio Code will be used as the development environment. The proposed system aims to make food redistribution easier, faster, and more organized while reducing unnecessary food waste. It promotes food-sharing practices, supports needy communities, and encourages social responsibility through technology.
+
+use react with js - design form buth mobile and destiop view
+
+i need to craete apeject with help you and fater with all featuers  in need to implement faster ,
+
+acan i tell step but stem 
+
+Project Folder name ReuseFood, 
+RFFrontend
+RFBackend
+ise react and djrf and my sql
+
+alway give complete code in the chnat i need to implemnet that featiers with that optioan 
