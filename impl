@@ -35,12 +35,3 @@ dont this any thiesperet dans bod andseperate file ans pages for dashboard for a
 
 give code in chat and guide me step by step, 
 
-
-from users.models import User
-
-User.objects.create_user(
-    full_name="ReuseFood Admin",
-    email="admin@reusefood.com",
-    password="Admin@12345",
-    role="ADMIN"
-)

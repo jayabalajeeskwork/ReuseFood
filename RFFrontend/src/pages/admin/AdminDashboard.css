@@ -1,0 +1,162 @@
+
+.admin-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.dashboard-heading,
+.recent-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.dashboard-heading h2 {
+  margin: 0 0 7px;
+  font-size: 25px;
+}
+
+.dashboard-heading p,
+.recent-heading p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.dashboard-heading button,
+.recent-heading button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: #16834a;
+  color: white;
+  cursor: pointer;
+}
+
+.dashboard-statistics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 10px;
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.stat-icon.blue { background: #e8f0ff; color: #2864c5; }
+.stat-icon.orange { background: #fff0df; color: #e58a25; }
+.stat-icon.green { background: #e5f7ec; color: #16834a; }
+.stat-icon.purple { background: #f1eaff; color: #8054c7; }
+
+.stat-card p {
+  margin: 0 0 6px;
+  color: #777;
+  font-size: 13px;
+}
+
+.stat-card h3 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.recent-users {
+  padding: 22px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 10px;
+}
+
+.recent-heading {
+  margin-bottom: 20px;
+}
+
+.recent-heading h3 {
+  margin: 0 0 7px;
+}
+
+.recent-table-wrapper {
+  overflow-x: auto;
+}
+
+.recent-users table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.recent-users th,
+.recent-users td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.recent-users th {
+  color: #777;
+  font-weight: 600;
+}
+
+.user-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.user-status.active {
+  background: #e5f7ec;
+  color: #16834a;
+}
+
+.user-status.inactive {
+  background: #ffe9e9;
+  color: #c0392b;
+}
+
+.empty-users,
+.dashboard-loading,
+.dashboard-error {
+  padding: 20px;
+  color: #777;
+}
+
+.dashboard-error {
+  color: #c0392b;
+}
+
+@media (max-width: 900px) {
+  .dashboard-statistics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  .dashboard-heading,
+  .recent-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-statistics {
+    grid-template-columns: 1fr;
+  }
+}

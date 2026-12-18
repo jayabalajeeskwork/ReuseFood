@@ -1,4 +1,7 @@
+
 from django.shortcuts import get_object_or_404
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -8,6 +11,7 @@ from rest_framework import status
 from users.models import User
 from users.serializers.admin_user_serializer import AdminUserSerializer
 
+
 class IsAdmin(IsAuthenticated):
 
     def has_permission(self, request, view):
@@ -16,14 +20,13 @@ class IsAdmin(IsAuthenticated):
             and request.user.role == 'ADMIN'
         )
 
+
 class AdminUserListView(APIView):
 
     permission_classes = [IsAdmin]
 
     def get(self, request):
-
         users = User.objects.all().order_by('-date_joined')
-
         serializer = AdminUserSerializer(users, many=True)
 
         return Response({
@@ -31,32 +34,24 @@ class AdminUserListView(APIView):
             "users": serializer.data
         })
 
+
 class AdminUserDetailView(APIView):
 
     permission_classes = [IsAdmin]
 
     def get(self, request, user_id):
-
         user = get_object_or_404(User, id=user_id)
-
         serializer = AdminUserSerializer(user)
 
         return Response(serializer.data)
 
     def patch(self, request, user_id):
-
         user = get_object_or_404(User, id=user_id)
 
-        if user.role == 'ADMIN' and user.id != request.user.id:
+        if user.role == 'ADMIN':
             return Response(
-                {"error": "You cannot modify another admin account."},
+                {"error": "Admin accounts cannot be edited here."},
                 status=status.HTTP_403_FORBIDDEN
-            )
-
-        if user.id == request.user.id and request.data.get('is_active') is False:
-            return Response(
-                {"error": "You cannot disable your own account."},
-                status=status.HTTP_400_BAD_REQUEST
             )
 
         serializer = AdminUserSerializer(
@@ -74,24 +69,51 @@ class AdminUserDetailView(APIView):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    def post(self, request, user_id):
+        user = get_object_or_404(User, id=user_id)
+
+        if user.role == 'ADMIN':
+            return Response(
+                {"error": "Admin passwords cannot be changed here."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        new_password = request.data.get('new_password')
+
+        if not new_password:
+            return Response(
+                {"error": "New password is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            validate_password(new_password, user)
+        except ValidationError as error:
+            return Response(
+                {"error": error.messages},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.set_password(new_password)
+        user.save()
+
+        return Response(
+            {"message": "User password changed successfully."},
+            status=status.HTTP_200_OK
+        )
+
+
 class AdminUserDeleteView(APIView):
 
     permission_classes = [IsAdmin]
 
     def delete(self, request, user_id):
-
         user = get_object_or_404(User, id=user_id)
 
         if user.role == 'ADMIN':
             return Response(
                 {"error": "Admin accounts cannot be deleted here."},
                 status=status.HTTP_403_FORBIDDEN
-            )
-
-        if user.id == request.user.id:
-            return Response(
-                {"error": "You cannot delete your own account."},
-                status=status.HTTP_400_BAD_REQUEST
             )
 
         user.delete()
