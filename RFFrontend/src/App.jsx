@@ -11,16 +11,26 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import ManageUsers from "./pages/admin/ManageUsers";
 import AdminProfile from "./pages/admin/AdminProfile";
 
+import VolunteerLayout from "./layouts/VolunteerLayout";
+import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard";
+import VolunteerProfile from "./pages/volunteer/VolunteerProfile";
+
+import RestaurantLayout from "./layouts/RestaurantLayout";
+import RestaurantDashboard from "./pages/restaurant/RestaurantDashboard";
+import RestaurantProfile from "./pages/restaurant/RestaurantProfile";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
 
+        {/* Authentication Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register/volunteer" element={<VolunteerRegister />} />
         <Route path="/register/restaurant" element={<RestaurantRegister />} />
 
+        {/* Admin Routes */}
         <Route
           path="/admin"
           element={
@@ -34,6 +44,33 @@ function App() {
           <Route path="profile" element={<AdminProfile />} />
         </Route>
 
+        {/* Volunteer Routes */}
+        <Route
+          path="/volunteer"
+          element={
+            <ProtectedRoute role="VOLUNTEER">
+              <VolunteerLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<VolunteerDashboard />} />
+          <Route path="profile" element={<VolunteerProfile />} />
+        </Route>
+
+        {/* Restaurant Routes */}
+        <Route
+          path="/restaurant"
+          element={
+            <ProtectedRoute role="RESTAURANT">
+              <RestaurantLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<RestaurantDashboard />} />
+          <Route path="profile" element={<RestaurantProfile />} />
+        </Route>
+
+        {/* Invalid Routes */}
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

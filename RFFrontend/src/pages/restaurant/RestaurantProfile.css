@@ -1,0 +1,17 @@
+
+.restaurant-profile h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.restaurant-profile-subtitle, .restaurant-profile-section > p { color: #777; }
+.restaurant-profile-section { background: white; padding: 25px; margin-top: 22px; border: 1px solid #eee; border-radius: 10px; }
+.restaurant-profile-section h3 { margin: 0 0 8px; }
+.restaurant-profile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 22px; }
+.restaurant-profile-grid label { display: flex; flex-direction: column; gap: 8px; font-weight: 500; font-size: 14px; }
+.restaurant-profile-grid input, .restaurant-profile-grid textarea { width: 100%; padding: 11px; border: 1px solid #ddd; border-radius: 6px; font: inherit; box-sizing: border-box; }
+.restaurant-profile-grid textarea { min-height: 85px; resize: vertical; }
+.restaurant-full-width { grid-column: 1 / -1; }
+.restaurant-save-button { display: inline-flex; align-items: center; gap: 8px; background: #16834a; color: white; border: 0; padding: 12px 20px; border-radius: 6px; cursor: pointer; margin-top: 20px; }
+.restaurant-save-button:hover { background: #116b3b; }
+.restaurant-password-section { margin-bottom: 30px; }
+.restaurant-success, .restaurant-error { padding: 12px; margin: 15px 0; border-radius: 6px; }
+.restaurant-success { background: #e8f5ed; color: #16834a; }
+.restaurant-error { background: #fdecec; color: #c62828; }
+@media (max-width: 600px) { .restaurant-profile-grid { grid-template-columns: 1fr; } .restaurant-full-width { grid-column: auto; } .restaurant-profile-section { padding: 17px; } }

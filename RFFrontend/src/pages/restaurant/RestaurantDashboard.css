@@ -1,0 +1,13 @@
+
+.restaurant-dashboard h2 { margin: 0 0 8px; color: #222; }
+.restaurant-dashboard > p { color: #666; }
+.restaurant-description { margin: 20px 0 25px; }
+.restaurant-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.restaurant-card { background: white; padding: 22px; border-radius: 10px; border: 1px solid #eee; }
+.restaurant-card-icon { color: #16834a; }
+.restaurant-card h3 { font-size: 28px; margin: 15px 0 5px; }
+.restaurant-card p { color: #777; margin: 0; }
+.restaurant-activity { background: white; margin-top: 25px; padding: 22px; border-radius: 10px; border: 1px solid #eee; }
+.restaurant-activity p { color: #888; text-align: center; padding: 25px 0; }
+@media (max-width: 900px) { .restaurant-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .restaurant-cards { grid-template-columns: 1fr; } }

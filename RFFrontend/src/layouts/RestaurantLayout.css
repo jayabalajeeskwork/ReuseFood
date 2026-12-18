@@ -1,0 +1,20 @@
+
+.restaurant-layout { display: flex; min-height: 100vh; background: #f5f7f6; }
+.restaurant-sidebar { width: 250px; background: #fff; padding: 25px 18px; border-right: 1px solid #eee; display: flex; flex-direction: column; }
+.restaurant-sidebar h2 { display: flex; align-items: center; gap: 10px; color: #16834a; margin: 0 0 35px; }
+.restaurant-user { display: flex; flex-direction: column; gap: 5px; padding: 15px; background: #f0f8f3; border-radius: 8px; margin-bottom: 25px; }
+.restaurant-user span { color: #777; font-size: 13px; }
+.restaurant-sidebar nav { display: grid; gap: 10px; }
+.restaurant-sidebar nav a, .restaurant-logout { display: flex; align-items: center; gap: 12px; padding: 12px; border: 0; border-radius: 7px; text-decoration: none; color: #555; background: transparent; cursor: pointer; font-size: 15px; }
+.restaurant-sidebar nav a.active, .restaurant-sidebar nav a:hover { background: #e8f5ed; color: #16834a; }
+.restaurant-logout { margin-top: auto; color: #dc4545; }
+.restaurant-content { flex: 1; min-width: 0; padding: 30px; }
+@media (max-width: 650px) {
+  .restaurant-layout { flex-direction: column; }
+  .restaurant-sidebar { width: auto; padding: 15px; }
+  .restaurant-sidebar h2 { margin-bottom: 15px; }
+  .restaurant-user { margin-bottom: 12px; }
+  .restaurant-sidebar nav { display: flex; }
+  .restaurant-logout { margin-top: 10px; }
+  .restaurant-content { padding: 18px; }
+}

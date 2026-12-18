@@ -1,0 +1,167 @@
+
+.volunteer-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.volunteer-profile-heading h2 {
+  margin: 0 0 7px;
+}
+
+.volunteer-profile-heading p,
+.volunteer-profile-card-heading p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.volunteer-profile-card {
+  padding: 24px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 10px;
+}
+
+.volunteer-profile-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  color: #16834a;
+}
+
+.volunteer-profile-card-heading h3 {
+  margin: 0 0 5px;
+  color: #222;
+}
+
+.volunteer-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.volunteer-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.volunteer-profile-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.volunteer-profile-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  outline: none;
+}
+
+.volunteer-profile-field input:focus {
+  border-color: #16834a;
+}
+
+.volunteer-vehicle-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.volunteer-vehicle-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: #16834a;
+}
+
+.volunteer-vehicle-option label {
+  font-size: 14px;
+}
+
+.vehicle-field {
+  max-width: 48%;
+  margin-top: 18px;
+}
+
+.volunteer-section-title {
+  margin: 25px 0 18px;
+  font-size: 16px;
+}
+
+.volunteer-profile-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 7px;
+  background: #16834a;
+  color: white;
+  cursor: pointer;
+}
+
+.volunteer-profile-button:hover {
+  background: #116b3c;
+}
+
+.volunteer-profile-success,
+.volunteer-profile-error {
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.volunteer-profile-success {
+  background: #e5f7ec;
+  color: #16834a;
+}
+
+.volunteer-profile-error {
+  background: #ffe9e9;
+  color: #c0392b;
+}
+
+.volunteer-profile-loading {
+  padding: 20px;
+  color: #777;
+}
+
+@media (max-width: 600px) {
+  .volunteer-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .volunteer-profile-card {
+    padding: 17px;
+  }
+
+  .vehicle-field {
+    max-width: 100%;
+  }
+}
+
+.profile-private-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #16834a;
+  font-size: 12px;
+}
+
+.volunteer-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.volunteer-profile-field input:disabled {
+  background: #f3f5f4;
+  color: #777;
+  cursor: not-allowed;
+}
