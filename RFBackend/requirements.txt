@@ -5,3 +5,12 @@ mysqlclient
 djangorestframework-simplejwt
 Pillow
 pip install -r requirements.txt
+
+from users.models import User
+
+User.objects.create_user(
+    full_name="ReuseFood Admin",
+    email="admin@reusefood.com",
+    password="Admin@12345",
+    role="ADMIN"
+)

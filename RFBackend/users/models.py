@@ -72,25 +72,16 @@ class VolunteerProfile(models.Model):
 
     has_vehicle = models.BooleanField(default=False)
 
-    vehicle_number = models.CharField(
-        max_length=20,
-        blank=True
-    )
+    vehicle_number = models.CharField(max_length=20, blank=True, null=True)
 
-    club_name = models.CharField(
-        max_length=150,
-        blank=True
-    )
+    club_name = models.CharField(max_length=150, blank=True, null=True)
 
     address = models.TextField()
     district = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
     pincode = models.CharField(max_length=10)
 
-    landmark = models.CharField(
-        max_length=200,
-        blank=True
-    )
+    landmark = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
         return self.user.full_name
@@ -116,10 +107,7 @@ class RestaurantProfile(models.Model):
     state = models.CharField(max_length=100)
     pincode = models.CharField(max_length=10)
 
-    landmark = models.CharField(
-        max_length=200,
-        blank=True
-    )
+    landmark = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
         return self.user.full_name
