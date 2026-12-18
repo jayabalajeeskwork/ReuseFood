@@ -185,3 +185,34 @@ class PickupAttempt(models.Model):
 
     def __str__(self):
         return f"{self.order.order_code} - {self.result}"
+
+
+class PlatformSettings(models.Model):
+    platform_name = models.CharField(
+        max_length=150,
+        default="ReuseFood"
+    )
+
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=15, blank=True)
+
+    default_expiry_hours = models.PositiveSmallIntegerField(
+        default=4,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(4),
+        ]
+    )
+
+    allowed_expiry_hours = models.JSONField(
+        default=list
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.platform_name

@@ -1,26 +1,27 @@
 
-from datetime import timedelta
-from datetime import date
+from datetime import date, timedelta
+
 from django.db import transaction
 from django.utils import timezone
-from django.db.models import Count
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
+
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+
 from orders.models import (
+    PlatformSettings,
     FoodOrder,
     FoodOrderItem,
     FoodOrderContact,
     RestaurantOrderCounter,
     PickupAttempt,
 )
-from django.db.models import Count, Q
-from django.utils import timezone
-from orders.models import FoodOrder, PickupAttempt
+
 from users.models import RestaurantProfile, VolunteerProfile
 
 
@@ -35,11 +36,63 @@ VALID_UNITS = [
 ]
 
 
-# --------------------------------------------------
-# COMMON FUNCTIONS
-# --------------------------------------------------
+# ==================================================
+# PLATFORM SETTINGS
+# ==================================================
 
-def validate_order_data(data, profile):
+def get_platform_expiry_settings():
+    """
+    Returns:
+        settings_obj
+        allowed_expiry_hours
+        default_expiry_hours
+    """
+
+    settings_obj, _ = PlatformSettings.objects.get_or_create(
+        pk=1,
+        defaults={
+            "platform_name": "ReuseFood",
+            "default_expiry_hours": 4,
+            "allowed_expiry_hours": [1, 2, 3, 4],
+        },
+    )
+
+    allowed = settings_obj.allowed_expiry_hours
+
+    if not isinstance(allowed, list):
+        allowed = [1, 2, 3, 4]
+
+    allowed = [
+        value
+        for value in allowed
+        if isinstance(value, int)
+        and not isinstance(value, bool)
+        and value in [1, 2, 3, 4]
+    ]
+
+    allowed = sorted(set(allowed))
+
+    if not allowed:
+        allowed = [1, 2, 3, 4]
+
+    default_expiry = settings_obj.default_expiry_hours
+
+    if (
+        isinstance(default_expiry, bool)
+        or not isinstance(default_expiry, int)
+        or default_expiry not in allowed
+    ):
+        default_expiry = allowed[-1]
+
+    return settings_obj, allowed, default_expiry
+
+
+# ==================================================
+# COMMON FUNCTIONS
+# ==================================================
+
+def validate_order_data(data, profile, allowed_expiry_hours=None):
+
     items = data.get("items", [])
     person2 = data.get("person2", {})
     person3 = data.get("person3", {})
@@ -48,6 +101,7 @@ def validate_order_data(data, profile):
         return None, "Add at least one food item."
 
     for item in items:
+
         if not isinstance(item, dict):
             return None, "Invalid food item."
 
@@ -65,13 +119,33 @@ def validate_order_data(data, profile):
         ):
             return None, "Check every food item's name, quantity and unit."
 
-    try:
-        expiry_hours = int(data.get("expiry_hours"))
-    except (TypeError, ValueError):
-        return None, "Expiry must be between 1 and 4 hours."
+    if allowed_expiry_hours is None:
+        _, allowed_expiry_hours, _ = get_platform_expiry_settings()
+
+    raw_expiry = data.get("expiry_hours")
+
+    if isinstance(raw_expiry, bool):
+        return None, "Select a valid expiry duration."
+
+    if not (
+        isinstance(raw_expiry, int)
+        or (
+            isinstance(raw_expiry, str)
+            and raw_expiry.strip().isdigit()
+        )
+    ):
+        return None, "Select a valid expiry duration."
+
+    expiry_hours = int(raw_expiry)
 
     if expiry_hours not in [1, 2, 3, 4]:
-        return None, "Expiry must be between 1 and 4 hours."
+        return None, "Expiry duration must be between 1 and 4 hours."
+
+    if expiry_hours not in allowed_expiry_hours:
+        return None, (
+            "This expiry duration is not currently allowed. "
+            "Please select an available duration."
+        )
 
     if not isinstance(person2, dict) or not isinstance(person3, dict):
         return None, "Enter both additional responsible persons."
@@ -100,7 +174,12 @@ def validate_order_data(data, profile):
     else:
         pickup = data.get("pickup", {})
 
-    required_fields = ["address", "district", "state", "pincode"]
+    required_fields = [
+        "address",
+        "district",
+        "state",
+        "pincode",
+    ]
 
     if not isinstance(pickup, dict) or any(
         not str(pickup.get(field, "")).strip()
@@ -123,6 +202,7 @@ def validate_order_data(data, profile):
 
 
 def save_order_items_and_contacts(order, validated, profile):
+
     order.items.all().delete()
     order.contacts.all().delete()
 
@@ -183,6 +263,7 @@ def get_order_contacts(order):
 
 
 def get_volunteer_mobile(user):
+
     if not user:
         return None
 
@@ -191,9 +272,9 @@ def get_volunteer_mobile(user):
     return profile.phone if profile else None
 
 
-# --------------------------------------------------
-# RESTAURANT: CREATE FOOD ORDER
-# --------------------------------------------------
+# ==================================================
+# RESTAURANT: CREATE ORDER
+# ==================================================
 
 class RestaurantCreateOrderView(APIView):
 
@@ -215,7 +296,13 @@ class RestaurantCreateOrderView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        validated, error = validate_order_data(request.data, profile)
+        _, allowed, _ = get_platform_expiry_settings()
+
+        validated, error = validate_order_data(
+            request.data,
+            profile,
+            allowed,
+        )
 
         if error:
             return Response(
@@ -229,7 +316,7 @@ class RestaurantCreateOrderView(APIView):
                 now = timezone.now()
                 year_month = now.strftime("%Y%m")
 
-                counter, created = (
+                counter, _ = (
                     RestaurantOrderCounter.objects
                     .select_for_update()
                     .get_or_create(
@@ -281,14 +368,19 @@ class RestaurantCreateOrderView(APIView):
 
         except Exception:
             return Response(
-                {"error": "Unable to create food order. Please try again."},
+                {
+                    "error": (
+                        "Unable to create food order. "
+                        "Please try again."
+                    )
+                },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
 
-# --------------------------------------------------
-# RESTAURANT: MY FOOD ORDERS
-# --------------------------------------------------
+# ==================================================
+# RESTAURANT: MY ORDERS
+# ==================================================
 
 class RestaurantMyOrdersView(APIView):
 
@@ -304,7 +396,6 @@ class RestaurantMyOrdersView(APIView):
 
         now = timezone.now()
 
-        # Expire only unaccepted ACTIVE orders.
         FoodOrder.objects.filter(
             restaurant=request.user,
             status=FoodOrder.Status.ACTIVE,
@@ -327,24 +418,19 @@ class RestaurantMyOrdersView(APIView):
 
         for order in orders:
 
-            # Repair old NOT_PICKED_UP records that still
-            # contain a volunteer assignment.
-            # Repair old NOT_PICKED_UP orders.
             if order.status == FoodOrder.Status.NOT_PICKED_UP:
 
                 order.accepted_by = None
                 order.accepted_at = None
 
                 if order.expires_at > now:
-                    # Original expiry time is still available.
-                    # Make the same order available again.
                     order.status = FoodOrder.Status.ACTIVE
 
                 order.save(update_fields=[
                     "accepted_by",
                     "accepted_at",
                     "status",
-    ])
+                ])
 
             volunteer_name = None
             volunteer_mobile = None
@@ -364,6 +450,11 @@ class RestaurantMyOrdersView(APIView):
                         if attempt.volunteer
                         else "Volunteer account unavailable"
                     ),
+                    "volunteer_email": (
+                        attempt.volunteer.email
+                        if attempt.volunteer
+                        else ""
+                    ),
                     "result": attempt.result,
                     "attempted_at": attempt.attempted_at,
                 })
@@ -375,21 +466,17 @@ class RestaurantMyOrdersView(APIView):
                 "expiry_hours": order.expiry_hours,
                 "created_at": order.created_at,
                 "expires_at": order.expires_at,
-
                 "pickup_address": order.pickup_address,
                 "pickup_district": order.pickup_district,
                 "pickup_state": order.pickup_state,
                 "pickup_pincode": order.pickup_pincode,
                 "pickup_landmark": order.pickup_landmark,
-
                 "items": get_order_items(order),
                 "contacts": get_order_contacts(order),
-
                 "volunteer": {
                     "name": volunteer_name,
                     "mobile": volunteer_mobile,
                 },
-
                 "pickup_history": pickup_history,
             })
 
@@ -399,9 +486,9 @@ class RestaurantMyOrdersView(APIView):
         })
 
 
-# --------------------------------------------------
-# RESTAURANT: UPDATE FOOD ORDER
-# --------------------------------------------------
+# ==================================================
+# RESTAURANT: UPDATE ORDER
+# ==================================================
 
 class RestaurantUpdateOrderView(APIView):
 
@@ -423,7 +510,13 @@ class RestaurantUpdateOrderView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        validated, error = validate_order_data(request.data, profile)
+        _, allowed, _ = get_platform_expiry_settings()
+
+        validated, error = validate_order_data(
+            request.data,
+            profile,
+            allowed,
+        )
 
         if error:
             return Response(
@@ -461,12 +554,7 @@ class RestaurantUpdateOrderView(APIView):
 
                 if order.status != FoodOrder.Status.ACTIVE:
                     return Response(
-                        {
-                            "error": (
-                                "This order cannot be edited because it "
-                                "is no longer active."
-                            )
-                        },
+                        {"error": "This order can no longer be edited."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
@@ -495,19 +583,25 @@ class RestaurantUpdateOrderView(APIView):
                 "message": "Food order updated successfully.",
                 "order_code": order.order_code,
                 "status": order.status,
+                "expiry_hours": order.expiry_hours,
                 "expires_at": order.expires_at,
             })
 
         except Exception:
             return Response(
-                {"error": "Unable to update food order. Please try again."},
+                {
+                    "error": (
+                        "Unable to update food order. "
+                        "Please try again."
+                    )
+                },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
 
-# --------------------------------------------------
-# RESTAURANT: DELETE FOOD ORDER
-# --------------------------------------------------
+# ==================================================
+# RESTAURANT: DELETE ORDER
+# ==================================================
 
 class RestaurantDeleteOrderView(APIView):
 
@@ -550,12 +644,7 @@ class RestaurantDeleteOrderView(APIView):
 
             if order.status != FoodOrder.Status.ACTIVE:
                 return Response(
-                    {
-                        "error": (
-                            "This order cannot be deleted because "
-                            "it is no longer active."
-                        )
-                    },
+                    {"error": "This order can no longer be deleted."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -566,9 +655,9 @@ class RestaurantDeleteOrderView(APIView):
         })
 
 
-# --------------------------------------------------
-# VOLUNTEER: DROP ACCEPTED ORDER
-# --------------------------------------------------
+# ==================================================
+# VOLUNTEER: DROP ORDER
+# ==================================================
 
 class VolunteerDropOrderView(APIView):
 
@@ -634,9 +723,9 @@ class VolunteerDropOrderView(APIView):
         })
 
 
-# --------------------------------------------------
+# ==================================================
 # VOLUNTEER: AVAILABLE ORDERS
-# --------------------------------------------------
+# ==================================================
 
 class VolunteerAvailableOrdersView(APIView):
 
@@ -676,13 +765,11 @@ class VolunteerAvailableOrdersView(APIView):
                 "order_code": order.order_code,
                 "restaurant_name": order.restaurant.full_name,
                 "items": get_order_items(order),
-
                 "pickup_address": order.pickup_address,
                 "pickup_district": order.pickup_district,
                 "pickup_state": order.pickup_state,
                 "pickup_pincode": order.pickup_pincode,
                 "pickup_landmark": order.pickup_landmark,
-
                 "created_at": order.created_at,
                 "expires_at": order.expires_at,
                 "expiry_hours": order.expiry_hours,
@@ -694,9 +781,9 @@ class VolunteerAvailableOrdersView(APIView):
         })
 
 
-# --------------------------------------------------
+# ==================================================
 # VOLUNTEER: ACCEPT ORDER
-# --------------------------------------------------
+# ==================================================
 
 class VolunteerAcceptOrderView(APIView):
 
@@ -741,12 +828,7 @@ class VolunteerAcceptOrderView(APIView):
 
             if order.status != FoodOrder.Status.ACTIVE:
                 return Response(
-                    {
-                        "error": (
-                            "This order is no longer available. "
-                            "Another volunteer may have accepted it."
-                        )
-                    },
+                    {"error": "This order is no longer available."},
                     status=status.HTTP_409_CONFLICT,
                 )
 
@@ -767,9 +849,9 @@ class VolunteerAcceptOrderView(APIView):
         })
 
 
-# --------------------------------------------------
-# VOLUNTEER: MY ACCEPTED ORDERS
-# --------------------------------------------------
+# ==================================================
+# VOLUNTEER: MY ORDERS
+# ==================================================
 
 class VolunteerMyOrdersView(APIView):
 
@@ -782,9 +864,6 @@ class VolunteerMyOrdersView(APIView):
                 {"error": "Only volunteers can view their accepted orders."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-
-        # Do not automatically expire or release accepted orders here.
-        # The assigned volunteer must report the pickup outcome.
 
         orders = (
             FoodOrder.objects
@@ -805,19 +884,15 @@ class VolunteerMyOrdersView(APIView):
                 "order_code": order.order_code,
                 "status": order.status,
                 "restaurant_name": order.restaurant.full_name,
-
                 "items": get_order_items(order),
-
                 "pickup_address": order.pickup_address,
                 "pickup_district": order.pickup_district,
                 "pickup_state": order.pickup_state,
                 "pickup_pincode": order.pickup_pincode,
                 "pickup_landmark": order.pickup_landmark,
-
                 "created_at": order.created_at,
                 "accepted_at": order.accepted_at,
                 "expires_at": order.expires_at,
-
                 "contacts": get_order_contacts(order),
             })
 
@@ -827,9 +902,9 @@ class VolunteerMyOrdersView(APIView):
         })
 
 
-# --------------------------------------------------
-# VOLUNTEER: MARK PICKUP COMPLETED
-# --------------------------------------------------
+# ==================================================
+# VOLUNTEER: COMPLETE PICKUP
+# ==================================================
 
 class VolunteerCompleteOrderView(APIView):
 
@@ -889,9 +964,9 @@ class VolunteerCompleteOrderView(APIView):
         })
 
 
-# --------------------------------------------------
-# VOLUNTEER: MARK PICKUP UNSUCCESSFUL
-# --------------------------------------------------
+# ==================================================
+# VOLUNTEER: NOT PICKED UP
+# ==================================================
 
 class VolunteerNotPickedUpOrderView(APIView):
 
@@ -930,37 +1005,26 @@ class VolunteerNotPickedUpOrderView(APIView):
 
             now = timezone.now()
 
-            # Record the unsuccessful attempt before releasing the order.
             PickupAttempt.objects.create(
                 order=order,
                 volunteer=request.user,
                 result="NOT_PICKED_UP",
             )
 
-            # Always remove the previous volunteer assignment.
             order.accepted_by = None
             order.accepted_at = None
 
             if order.expires_at > now:
-
-                # Reuse this SAME order.
-                # Do not change expires_at or expiry_hours.
                 order.status = FoodOrder.Status.ACTIVE
-
                 message = (
-                    "Pickup unsuccessful. The order is available "
-                    "again for other volunteers until its original "
-                    "expiry time."
+                    "Pickup unsuccessful. The order is available again "
+                    "until its original expiry time."
                 )
-
             else:
-
-                # The original expiry has passed.
                 order.status = FoodOrder.Status.NOT_PICKED_UP
-
                 message = (
                     "Pickup unsuccessful. The original expiry time "
-                    "has passed. The order is no longer available."
+                    "has passed."
                 )
 
             order.save(update_fields=[
@@ -976,9 +1040,10 @@ class VolunteerNotPickedUpOrderView(APIView):
             "expires_at": order.expires_at,
         })
 
-# --------------------------------------------------
+
+# ==================================================
 # ADMIN: DASHBOARD STATISTICS
-# --------------------------------------------------
+# ==================================================
 
 class AdminDashboardStatsView(APIView):
 
@@ -988,59 +1053,21 @@ class AdminDashboardStatsView(APIView):
 
         if request.user.role != "ADMIN":
             return Response(
-                {"error": "Only administrators can view dashboard statistics."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        total_orders = FoodOrder.objects.count()
-
-        active_orders = FoodOrder.objects.filter(
-            status=FoodOrder.Status.ACTIVE
-        ).count()
-
-        in_process_orders = FoodOrder.objects.filter(
-            status=FoodOrder.Status.IN_PROCESS
-        ).count()
-
-        completed_orders = FoodOrder.objects.filter(
-            status=FoodOrder.Status.COMPLETED
-        ).count()
-
-        not_picked_up_orders = FoodOrder.objects.filter(
-            status=FoodOrder.Status.NOT_PICKED_UP
-        ).count()
-
-        expired_orders = FoodOrder.objects.filter(
-            status=FoodOrder.Status.EXPIRED
-        ).count()
-
-        return Response({
-            "total_orders": total_orders,
-            "active_orders": active_orders,
-            "in_process_orders": in_process_orders,
-            "completed_orders": completed_orders,
-            "not_picked_up_orders": not_picked_up_orders,
-            "expired_orders": expired_orders,
-        })
-class AdminDashboardStatsView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        if request.user.role != "ADMIN":
-            return Response(
-                {"error": "Only administrators can view dashboard statistics."},
+                {
+                    "error": (
+                        "Only administrators can view dashboard statistics."
+                    )
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         now = timezone.now()
 
-        # Mark overdue, unaccepted orders as expired.
         FoodOrder.objects.filter(
             status=FoodOrder.Status.ACTIVE,
             expires_at__lte=now,
         ).update(status=FoodOrder.Status.EXPIRED)
 
-        # Get donation totals grouped by month.
         monthly_data = (
             FoodOrder.objects
             .annotate(month=TruncMonth("created_at"))
@@ -1055,7 +1082,6 @@ class AdminDashboardStatsView(APIView):
             if item["month"]
         }
 
-        # Build the last six months, including months with zero donations.
         today = timezone.localdate()
         monthly_donations = []
 
@@ -1064,8 +1090,8 @@ class AdminDashboardStatsView(APIView):
             year = today.year + (month_index - 1) // 12
             month = (month_index - 1) % 12 + 1
 
-            month_key = f"{year}-{month:02d}"
             month_date = date(year, month, 1)
+            month_key = month_date.strftime("%Y-%m")
 
             monthly_donations.append({
                 "month": month_date.strftime("%b %Y"),
@@ -1091,11 +1117,18 @@ class AdminDashboardStatsView(APIView):
             ).count(),
             "monthly_donations": monthly_donations,
         })
-        
+
+
+# ==================================================
+# ADMIN: RECENT ORDERS
+# ==================================================
+
 class AdminRecentOrdersView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+
         if request.user.role != "ADMIN":
             return Response(
                 {"error": "Only administrators can view recent orders."},
@@ -1105,41 +1138,44 @@ class AdminRecentOrdersView(APIView):
         orders = (
             FoodOrder.objects
             .select_related("restaurant", "accepted_by")
+            .prefetch_related("items")
             .order_by("-created_at")[:10]
         )
 
         recent_orders = []
 
         for order in orders:
-            volunteer_name = (
-                order.accepted_by.full_name
-                if order.accepted_by
-                else "Not Assigned"
-            )
-
-            volunteer_mobile = (
-                get_volunteer_mobile(order.accepted_by)
-                if order.accepted_by
-                else ""
-            )
+            volunteer = order.accepted_by
 
             recent_orders.append({
                 "id": order.id,
                 "order_code": order.order_code,
                 "restaurant_name": order.restaurant.full_name,
                 "items": get_order_items(order),
-                "volunteer_name": volunteer_name,
-                "volunteer_mobile": volunteer_mobile,
+                "volunteer_name": (
+                    volunteer.full_name if volunteer else "Not Assigned"
+                ),
+                "volunteer_mobile": (
+                    get_volunteer_mobile(volunteer)
+                    if volunteer else ""
+                ),
                 "status": order.status,
                 "created_at": order.created_at,
             })
 
         return Response({"orders": recent_orders})
 
+
+# ==================================================
+# ADMIN: FOOD DONATIONS
+# ==================================================
+
 class AdminFoodDonationsView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+
         if request.user.role != "ADMIN":
             return Response(
                 {"error": "Only administrators can view food donations."},
@@ -1147,12 +1183,20 @@ class AdminFoodDonationsView(APIView):
             )
 
         search = request.query_params.get("search", "").strip()
-        selected_status = request.query_params.get("status", "").strip().upper()
+
+        selected_status = request.query_params.get(
+            "status",
+            "",
+        ).strip().upper()
 
         orders = (
             FoodOrder.objects
             .select_related("restaurant", "accepted_by")
-            .prefetch_related("items", "contacts", "pickup_attempts__volunteer")
+            .prefetch_related(
+                "items",
+                "contacts",
+                "pickup_attempts__volunteer",
+            )
             .order_by("-created_at")
         )
 
@@ -1162,34 +1206,45 @@ class AdminFoodDonationsView(APIView):
                 | Q(restaurant__full_name__icontains=search)
             )
 
-        valid_statuses = [choice[0] for choice in FoodOrder.Status.choices]
+        valid_statuses = [
+            choice[0]
+            for choice in FoodOrder.Status.choices
+        ]
 
         if selected_status and selected_status != "ALL":
+
             if selected_status not in valid_statuses:
                 return Response(
                     {"error": "Invalid donation status."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
             orders = orders.filter(status=selected_status)
 
         donation_list = []
 
         for order in orders:
+
             attempts = []
 
-            for attempt in order.pickup_attempts.all().order_by("-attempted_at"):
+            for attempt in order.pickup_attempts.all().order_by(
+                "-attempted_at"
+            ):
+                volunteer = attempt.volunteer
+
                 attempts.append({
                     "volunteer_name": (
-                        attempt.volunteer.full_name
-                        if attempt.volunteer else "Unknown"
+                        volunteer.full_name if volunteer else "Unknown"
                     ),
                     "volunteer_mobile": (
-                        get_volunteer_mobile(attempt.volunteer)
-                        if attempt.volunteer else ""
+                        get_volunteer_mobile(volunteer)
+                        if volunteer else ""
                     ),
                     "result": attempt.result,
                     "attempted_at": attempt.attempted_at,
                 })
+
+            volunteer = order.accepted_by
 
             donation_list.append({
                 "id": order.id,
@@ -1207,12 +1262,11 @@ class AdminFoodDonationsView(APIView):
                 "pickup_landmark": order.pickup_landmark,
                 "contacts": get_order_contacts(order),
                 "volunteer_name": (
-                    order.accepted_by.full_name
-                    if order.accepted_by else "Not Assigned"
+                    volunteer.full_name if volunteer else "Not Assigned"
                 ),
                 "volunteer_mobile": (
-                    get_volunteer_mobile(order.accepted_by)
-                    if order.accepted_by else ""
+                    get_volunteer_mobile(volunteer)
+                    if volunteer else ""
                 ),
                 "pickup_attempts": attempts,
             })
@@ -1221,145 +1275,28 @@ class AdminFoodDonationsView(APIView):
             "total": len(donation_list),
             "donations": donation_list,
         })
-        
+
+
+# ==================================================
+# ADMIN: REPORTS
+# ==================================================
+
 class AdminReportsView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        if request.user.role != "ADMIN":
-            return Response(
-                {"message": "You do not have permission to view reports."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        orders = FoodOrder.objects.all()
-
-        # Overall donation statistics
-        summary = {
-            "total_donations": orders.count(),
-            "active_donations": orders.filter(status="ACTIVE").count(),
-            "in_process_donations": orders.filter(status="IN_PROCESS").count(),
-            "completed_donations": orders.filter(status="COMPLETED").count(),
-            "not_picked_up_donations": orders.filter(status="NOT_PICKED_UP").count(),
-            "expired_donations": orders.filter(status="EXPIRED").count(),
-            "total_restaurants": orders.values("restaurant_id").distinct().count(),
-            "total_volunteers": (
-                PickupAttempt.objects
-                .filter(volunteer__isnull=False)
-                .values("volunteer_id")
-                .distinct()
-                .count()
-            ),
-        }
-
-        # Restaurant-wise contributions
-        restaurant_reports = (
-            orders
-            .values("restaurant_id", "restaurant__full_name")
-            .annotate(
-                total_donations=Count("id"),
-                completed_donations=Count(
-                    "id",
-                    filter=Q(status="COMPLETED"),
-                ),
-            )
-            .order_by("-total_donations")
-        )
-
-        restaurants = [
-            {
-                "restaurant_id": item["restaurant_id"],
-                "restaurant_name": item["restaurant__full_name"],
-                "total_donations": item["total_donations"],
-                "completed_donations": item["completed_donations"],
-            }
-            for item in restaurant_reports
-        ]
-
-        # Volunteer-wise pickup performance
-        volunteer_reports = (
-            PickupAttempt.objects
-            .filter(volunteer__isnull=False)
-            .values("volunteer_id", "volunteer__full_name")
-            .annotate(
-                total_attempts=Count("id"),
-                successful_pickups=Count(
-                    "id",
-                    filter=Q(result="COMPLETED"),
-                ),
-                unsuccessful_pickups=Count(
-                    "id",
-                    filter=Q(result="NOT_PICKED_UP"),
-                ),
-            )
-            .order_by("-successful_pickups")
-        )
-
-        volunteers = [
-            {
-                "volunteer_id": item["volunteer_id"],
-                "volunteer_name": item["volunteer__full_name"],
-                "total_attempts": item["total_attempts"],
-                "successful_pickups": item["successful_pickups"],
-                "unsuccessful_pickups": item["unsuccessful_pickups"],
-            }
-            for item in volunteer_reports
-        ]
-
-        # Monthly donation trends – latest six months
-        today = timezone.localdate()
-        monthly_reports = []
-
-        for offset in range(5, -1, -1):
-            month_number = today.month - offset
-            year = today.year
-
-            while month_number <= 0:
-                month_number += 12
-                year -= 1
-
-            monthly_count = orders.filter(
-                created_at__year=year,
-                created_at__month=month_number,
-            ).count()
-
-            month_date = today.replace(year=year, month=month_number, day=1)
-
-            monthly_reports.append({
-                "month": month_date.strftime("%b %Y"),
-                "total_donations": monthly_count,
-            })
-
-        return Response({
-            "summary": summary,
-            "restaurants": restaurants,
-            "volunteers": volunteers,
-            "monthly_reports": monthly_reports,
-        })
-
-
-class AdminReportsView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        from datetime import date
-        from django.db.models import Count, Q
-        from django.db.models.functions import TruncMonth
-        from django.utils import timezone
-        from orders.models import FoodOrder, PickupAttempt
 
         if request.user.role != "ADMIN":
             return Response(
                 {"error": "You do not have permission to view reports."},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         today = timezone.localdate()
-        current_month = date(today.year, today.month, 1)
 
-        # Calculate the first day of the month five months ago.
-        month_number = current_month.month - 5
-        year = current_month.year
+        month_number = today.month - 5
+        year = today.year
 
         while month_number <= 0:
             month_number += 12
@@ -1369,7 +1306,6 @@ class AdminReportsView(APIView):
 
         orders = FoodOrder.objects.all()
 
-        # Overall donation statistics
         total_donations = orders.count()
 
         status_counts = {
@@ -1380,8 +1316,7 @@ class AdminReportsView(APIView):
             "EXPIRED": orders.filter(status="EXPIRED").count(),
         }
 
-        # Restaurant contributions
-        restaurant_data = list(
+        restaurant_data = (
             orders.values("restaurant__full_name")
             .annotate(total_donations=Count("id"))
             .order_by("-total_donations")[:10]
@@ -1395,22 +1330,23 @@ class AdminReportsView(APIView):
             for item in restaurant_data
         ]
 
-        # Volunteer pickup performance from actual pickup attempts
-        volunteer_data = PickupAttempt.objects.filter(
-            volunteer__isnull=False
-        ).values(
-            "volunteer__full_name"
-        ).annotate(
-            total_attempts=Count("id"),
-            successful_pickups=Count(
-                "id",
-                filter=Q(result="COMPLETED")
-            ),
-            unsuccessful_pickups=Count(
-                "id",
-                filter=Q(result="NOT_PICKED_UP")
+        volunteer_data = (
+            PickupAttempt.objects
+            .filter(volunteer__isnull=False)
+            .values("volunteer__full_name")
+            .annotate(
+                total_attempts=Count("id"),
+                successful_pickups=Count(
+                    "id",
+                    filter=Q(result="COMPLETED"),
+                ),
+                unsuccessful_pickups=Count(
+                    "id",
+                    filter=Q(result="NOT_PICKED_UP"),
+                ),
             )
-        ).order_by("-successful_pickups", "-total_attempts")
+            .order_by("-successful_pickups", "-total_attempts")
+        )
 
         volunteers = [
             {
@@ -1422,7 +1358,6 @@ class AdminReportsView(APIView):
             for item in volunteer_data
         ]
 
-        # Monthly donation trends
         monthly_data = (
             orders.filter(created_at__date__gte=start_month)
             .annotate(month=TruncMonth("created_at"))
@@ -1434,6 +1369,7 @@ class AdminReportsView(APIView):
         monthly_lookup = {
             item["month"].strftime("%Y-%m"): item["total"]
             for item in monthly_data
+            if item["month"]
         }
 
         monthly_donations = []
@@ -1461,4 +1397,184 @@ class AdminReportsView(APIView):
             "restaurants": restaurants,
             "volunteers": volunteers,
             "monthly_donations": monthly_donations,
+        })
+
+
+# ==================================================
+# ADMIN: PLATFORM SETTINGS
+# ==================================================
+
+class AdminPlatformSettingsView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get_settings(self):
+
+        settings_obj, _ = PlatformSettings.objects.get_or_create(
+            pk=1,
+            defaults={
+                "platform_name": "ReuseFood",
+                "default_expiry_hours": 4,
+                "allowed_expiry_hours": [1, 2, 3, 4],
+            },
+        )
+
+        return settings_obj
+
+    def get(self, request):
+        """
+        All authenticated users can read platform settings.
+        Only ADMIN can update them.
+        """
+
+        settings_obj, allowed, default_expiry = (
+            get_platform_expiry_settings()
+        )
+
+        return Response({
+            "platform_name": settings_obj.platform_name,
+            "contact_email": settings_obj.contact_email,
+            "contact_phone": settings_obj.contact_phone,
+            "default_expiry_hours": default_expiry,
+            "allowed_expiry_hours": allowed,
+            "updated_at": settings_obj.updated_at,
+        })
+
+    def put(self, request):
+
+        if request.user.role != "ADMIN":
+            return Response(
+                {"error": "Admin access required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        settings_obj = self.get_settings()
+        data = request.data
+
+        platform_name = data.get(
+            "platform_name",
+            settings_obj.platform_name,
+        )
+
+        contact_email = data.get(
+            "contact_email",
+            settings_obj.contact_email,
+        )
+
+        contact_phone = data.get(
+            "contact_phone",
+            settings_obj.contact_phone,
+        )
+
+        default_expiry = data.get(
+            "default_expiry_hours",
+            settings_obj.default_expiry_hours,
+        )
+
+        allowed_expiry = data.get(
+            "allowed_expiry_hours",
+            settings_obj.allowed_expiry_hours,
+        )
+
+        if (
+            not isinstance(platform_name, str)
+            or not platform_name.strip()
+        ):
+            return Response(
+                {"error": "Platform name is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(contact_email, str):
+            return Response(
+                {"error": "Invalid contact email."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if contact_email.strip():
+            try:
+                validate_email(contact_email.strip())
+            except ValidationError:
+                return Response(
+                    {"error": "Enter a valid contact email."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        if (
+            not isinstance(contact_phone, str)
+            or len(contact_phone) > 15
+        ):
+            return Response(
+                {
+                    "error": (
+                        "Contact phone must not exceed 15 characters."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            isinstance(default_expiry, bool)
+            or not isinstance(default_expiry, int)
+            or default_expiry not in [1, 2, 3, 4]
+        ):
+            return Response(
+                {
+                    "error": (
+                        "Default expiry must be between 1 and 4 hours."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            not isinstance(allowed_expiry, list)
+            or not allowed_expiry
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or value not in [1, 2, 3, 4]
+                for value in allowed_expiry
+            )
+            or len(set(allowed_expiry)) != len(allowed_expiry)
+        ):
+            return Response(
+                {
+                    "error": (
+                        "Allowed expiry must contain unique values "
+                        "from 1 to 4."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if default_expiry not in allowed_expiry:
+            return Response(
+                {
+                    "error": (
+                        "Default expiry must be one of the "
+                        "allowed durations."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        settings_obj.platform_name = platform_name.strip()
+        settings_obj.contact_email = contact_email.strip()
+        settings_obj.contact_phone = contact_phone.strip()
+        settings_obj.default_expiry_hours = default_expiry
+        settings_obj.allowed_expiry_hours = sorted(allowed_expiry)
+
+        settings_obj.save()
+
+        return Response({
+            "message": "Platform settings updated successfully.",
+            "settings": {
+                "platform_name": settings_obj.platform_name,
+                "contact_email": settings_obj.contact_email,
+                "contact_phone": settings_obj.contact_phone,
+                "default_expiry_hours": settings_obj.default_expiry_hours,
+                "allowed_expiry_hours": settings_obj.allowed_expiry_hours,
+                "updated_at": settings_obj.updated_at,
+            },
         })

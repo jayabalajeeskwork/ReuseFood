@@ -7,7 +7,15 @@ import "./AddFoodOrder.css";
 function AddFoodOrder() {
   const [hotel, setHotel] = useState({});
   const [sameAddress, setSameAddress] = useState(true);
+
+  const [expirySettings, setExpirySettings] = useState({
+    default_expiry_hours: 4,
+    allowed_expiry_hours: [1, 2, 3, 4],
+  });
+
   const [expiryHours, setExpiryHours] = useState("4");
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,6 +37,7 @@ function AddFoodOrder() {
 
   useEffect(() => {
     loadHotelProfile();
+    loadExpirySettings();
   }, []);
 
   const loadHotelProfile = async () => {
@@ -45,6 +54,60 @@ function AddFoodOrder() {
       });
     } catch {
       setError("Unable to load restaurant details.");
+    }
+  };
+
+  const loadExpirySettings = async () => {
+    try {
+      setSettingsLoaded(false);
+
+      const response = await api.get("orders/admin/settings/");
+
+      const allowed = [
+        ...new Set(
+          (response.data.allowed_expiry_hours || [])
+            .map(Number)
+            .filter(
+              (value) =>
+                Number.isInteger(value) && value >= 1 && value <= 4
+            )
+        ),
+      ].sort((a, b) => a - b);
+
+      if (!allowed.length) {
+        throw new Error("No expiry durations are configured.");
+      }
+
+      const configuredDefault = Number(
+        response.data.default_expiry_hours
+      );
+
+      const defaultExpiry = allowed.includes(configuredDefault)
+        ? configuredDefault
+        : allowed[0];
+
+      setExpirySettings({
+        default_expiry_hours: defaultExpiry,
+        allowed_expiry_hours: allowed,
+      });
+
+      setExpiryHours((current) =>
+        allowed.includes(Number(current))
+          ? current
+          : String(defaultExpiry)
+      );
+
+      setSettingsLoaded(true);
+
+      return {
+        allowed_expiry_hours: allowed,
+        default_expiry_hours: defaultExpiry,
+      };
+    } catch {
+      setSettingsLoaded(false);
+      throw new Error(
+        "Unable to load admin expiry settings. Please refresh the page or contact the admin."
+      );
     }
   };
 
@@ -94,16 +157,6 @@ function AddFoodOrder() {
     }
 
     if (
-      !expiryHours ||
-      !Number.isInteger(Number(expiryHours)) ||
-      Number(expiryHours) < 1 ||
-      Number(expiryHours) > 4
-    ) {
-      setError("Expiry must be between 1 and 4 hours.");
-      return;
-    }
-
-    if (
       !sameAddress &&
       (!pickup.address.trim() ||
         !pickup.district.trim() ||
@@ -126,21 +179,39 @@ function AddFoodOrder() {
       return;
     }
 
-    const orderData = {
-      items: items.map((item) => ({
-        food_name: item.food_name.trim(),
-        quantity: Number(item.quantity),
-        unit: item.unit,
-      })),
-      expiry_hours: Number(expiryHours),
-      same_address: sameAddress,
-      pickup: sameAddress ? {} : pickup,
-      person2,
-      person3,
-    };
-
     try {
       setLoading(true);
+
+      // Fetch the latest admin settings before creating the order.
+      const latestSettings = await loadExpirySettings();
+
+      const selectedExpiry = Number(expiryHours);
+
+      if (
+        !latestSettings.allowed_expiry_hours.includes(selectedExpiry)
+      ) {
+        setExpiryHours(
+          String(latestSettings.default_expiry_hours)
+        );
+
+        setError(
+          "The admin has changed the allowed expiry durations. Please review the updated expiry selection and submit again."
+        );
+        return;
+      }
+
+      const orderData = {
+        items: items.map((item) => ({
+          food_name: item.food_name.trim(),
+          quantity: Number(item.quantity),
+          unit: item.unit,
+        })),
+        expiry_hours: selectedExpiry,
+        same_address: sameAddress,
+        pickup: sameAddress ? {} : pickup,
+        person2,
+        person3,
+      };
 
       const response = await api.post(
         "orders/restaurant/create/",
@@ -155,7 +226,10 @@ function AddFoodOrder() {
         { food_name: "", quantity: "", unit: "Plates" },
       ]);
 
-      setExpiryHours("4");
+      setExpiryHours(
+        String(latestSettings.default_expiry_hours)
+      );
+
       setPerson2({ name: "", mobile: "" });
       setPerson3({ name: "", mobile: "" });
 
@@ -169,11 +243,10 @@ function AddFoodOrder() {
         landmark: hotel.landmark || "",
       });
     } catch (err) {
-      const responseData = err.response?.data;
-
       setError(
-        responseData?.error ||
-        responseData?.detail ||
+        err.response?.data?.error ||
+        err.response?.data?.detail ||
+        err.message ||
         "Unable to create food order. Please try again."
       );
     } finally {
@@ -192,7 +265,6 @@ function AddFoodOrder() {
       {error && <div className="order-error">{error}</div>}
 
       <form onSubmit={handleSubmit}>
-        {/* Food Details */}
         <section className="order-section">
           <h3>
             <Package size={19} /> Food Details
@@ -267,41 +339,36 @@ function AddFoodOrder() {
           </button>
         </section>
 
-        {/* Order Expiry */}
         <section className="order-section">
           <h3>Order Expiry</h3>
           <p>Choose how long this order should remain available.</p>
 
           <label>
             Expiry After (Hours)
-            <input
-              type="number"
-              min="1"
-              max="4"
-              step="1"
+            <select
               value={expiryHours}
-              onChange={(e) => {
-                const value = e.target.value;
-
-                if (
-                  value === "" ||
-                  (Number.isInteger(Number(value)) &&
-                    Number(value) >= 1 &&
-                    Number(value) <= 4)
-                ) {
-                  setExpiryHours(value);
-                }
-              }}
+              onChange={(e) => setExpiryHours(e.target.value)}
+              disabled={!settingsLoaded || loading}
               required
-            />
+            >
+              {expirySettings.allowed_expiry_hours.map((hours) => (
+                <option key={hours} value={hours}>
+                  {hours} {hours === 1 ? "Hour" : "Hours"}
+                  {hours === expirySettings.default_expiry_hours
+                    ? " (Default)"
+                    : ""}
+                </option>
+              ))}
+            </select>
           </label>
 
           <small>
-            Choose between 1 and 4 hours. Default is 4 hours.
+            {settingsLoaded
+              ? `Admin configured default: ${expirySettings.default_expiry_hours} hours.`
+              : "Loading expiry settings..."}
           </small>
         </section>
 
-        {/* Pickup Address */}
         <section className="order-section">
           <h3>
             <MapPin size={19} /> Pickup Address
@@ -315,23 +382,23 @@ function AddFoodOrder() {
                 const checked = e.target.checked;
                 setSameAddress(checked);
 
-                if (checked) {
-                  setPickup({
-                    address: hotel.address || "",
-                    district: hotel.district || "",
-                    state: hotel.state || "",
-                    pincode: hotel.pincode || "",
-                    landmark: hotel.landmark || "",
-                  });
-                } else {
-                  setPickup({
-                    address: "",
-                    district: "",
-                    state: "",
-                    pincode: "",
-                    landmark: "",
-                  });
-                }
+                setPickup(
+                  checked
+                    ? {
+                        address: hotel.address || "",
+                        district: hotel.district || "",
+                        state: hotel.state || "",
+                        pincode: hotel.pincode || "",
+                        landmark: hotel.landmark || "",
+                      }
+                    : {
+                        address: "",
+                        district: "",
+                        state: "",
+                        pincode: "",
+                        landmark: "",
+                      }
+                );
               }}
             />
             Pickup address is the same as hotel address
@@ -406,7 +473,6 @@ function AddFoodOrder() {
           )}
         </section>
 
-        {/* Responsible Persons */}
         <section className="order-section">
           <h3>
             <User size={19} /> Responsible Persons
@@ -498,7 +564,7 @@ function AddFoodOrder() {
         <button
           type="submit"
           className="create-order-button"
-          disabled={loading}
+          disabled={loading || !settingsLoaded}
         >
           {loading ? "Creating Order..." : "Create Food Order"}
         </button>

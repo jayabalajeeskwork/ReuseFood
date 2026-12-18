@@ -12,6 +12,7 @@ import ManageUsers from "./pages/admin/ManageUsers";
 import AdminProfile from "./pages/admin/AdminProfile";
 import FoodDonations from "./pages/admin/FoodDonations";
 import Reports from "./pages/admin/Reports";
+import Settings from "./pages/admin/Settings";
 
 import VolunteerLayout from "./layouts/VolunteerLayout";
 import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard";
@@ -47,6 +48,7 @@ function App() {
           <Route path="users" element={<ManageUsers />} />
           <Route path="donations" element={<FoodDonations />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="settings" element={<Settings />} />
           <Route path="profile" element={<AdminProfile />} />
         </Route>
 

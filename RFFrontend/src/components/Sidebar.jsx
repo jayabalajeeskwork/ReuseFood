@@ -9,7 +9,7 @@ import {
   Package,
   BarChart3,
 } from "lucide-react";
-
+import { Settings } from "lucide-react";
 function Sidebar() {
   const navigate = useNavigate();
 
@@ -28,6 +28,9 @@ function Sidebar() {
         <NavLink to="/admin/donations"><Package /> Food Donations</NavLink>
         <NavLink to="/admin/reports"><BarChart3 /> Reports</NavLink>
         <NavLink to="/admin/profile"><UserCircle /> My Profile</NavLink>
+    <NavLink to="/admin/settings">
+  <Settings /> Settings
+</NavLink>
       </nav>
 
       <button onClick={logout}>

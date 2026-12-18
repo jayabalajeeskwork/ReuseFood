@@ -11,8 +11,6 @@ import {
   Trash2,
   X,
   History,
-  CheckCircle,
-  XCircle,
 } from "lucide-react";
 import api from "../../services/api";
 import "./MyFoodOrders.css";
@@ -22,27 +20,88 @@ function MyFoodOrders() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [editingOrder, setEditingOrder] = useState(null);
   const [editForm, setEditForm] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [settingsError, setSettingsError] = useState("");
 
+  const [expirySettings, setExpirySettings] = useState({
+    default_expiry_hours: 4,
+    allowed_expiry_hours: [1, 2, 3, 4],
+  });
+
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+
+  // LOAD ADMIN EXPIRY SETTINGS
+  const loadExpirySettings = async () => {
+    try {
+      setSettingsLoaded(false);
+      setSettingsError("");
+
+      const response = await api.get("orders/admin/settings/");
+
+      const allowed = [
+        ...new Set(
+          (response.data.allowed_expiry_hours || [])
+            .map(Number)
+            .filter(
+              (value) =>
+                Number.isInteger(value) && value >= 1 && value <= 4
+            )
+        ),
+      ].sort((a, b) => a - b);
+
+      if (allowed.length === 0) {
+        throw new Error("No expiry durations configured.");
+      }
+
+      const configuredDefault = Number(
+        response.data.default_expiry_hours
+      );
+
+      const defaultExpiry = allowed.includes(configuredDefault)
+        ? configuredDefault
+        : allowed[0];
+
+      const settings = {
+        default_expiry_hours: defaultExpiry,
+        allowed_expiry_hours: allowed,
+      };
+
+      setExpirySettings(settings);
+      setSettingsLoaded(true);
+
+      return settings;
+    } catch (err) {
+      setSettingsLoaded(false);
+
+      const message =
+        err.response?.data?.error ||
+        "Unable to load admin expiry settings. Please refresh.";
+
+      setSettingsError(message);
+      return null;
+    }
+  };
+
+  // LOAD RESTAURANT ORDERS
   const loadOrders = async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("orders/restaurant/my-orders/");
-      setOrders(response.data.orders || []);
+      const orderList = response.data.orders || [];
 
-      // Refresh an already-open View popup with the latest history.
+      setOrders(orderList);
+
       if (selectedOrder) {
-        const updatedOrder = (response.data.orders || []).find(
+        const updatedOrder = orderList.find(
           (order) => order.id === selectedOrder.id
         );
 
-        if (updatedOrder) {
-          setSelectedOrder(updatedOrder);
-        }
+        setSelectedOrder(updatedOrder || null);
       }
     } catch (err) {
       setError(
@@ -56,7 +115,15 @@ function MyFoodOrders() {
 
   useEffect(() => {
     loadOrders();
+    loadExpirySettings();
   }, []);
+
+  const handleRefresh = async () => {
+    await Promise.all([
+      loadOrders(),
+      loadExpirySettings(),
+    ]);
+  };
 
   const getStatusClass = (status) =>
     status.toLowerCase().replaceAll("_", "-");
@@ -79,6 +146,7 @@ function MyFoodOrders() {
     const minutes = Math.floor((remaining % 3600000) / 60000);
 
     if (hours > 0) return `${hours}h ${minutes}m`;
+
     return `${minutes} minutes`;
   };
 
@@ -86,7 +154,15 @@ function MyFoodOrders() {
     order.status === "ACTIVE" &&
     new Date(order.expires_at).getTime() > Date.now();
 
-  const openEdit = (order) => {
+  // OPEN EDIT MODAL WITH LATEST ADMIN SETTINGS
+  const openEdit = async (order) => {
+    const latestSettings = await loadExpirySettings();
+
+    if (!latestSettings) {
+      setError("Unable to open edit form because expiry settings could not be loaded.");
+      return;
+    }
+
     const person2 = order.contacts.find(
       (contact) => contact.person_number === 2
     );
@@ -95,13 +171,20 @@ function MyFoodOrders() {
       (contact) => contact.person_number === 3
     );
 
+    const currentExpiry = Number(order.expiry_hours);
+
+    const selectedExpiry =
+      latestSettings.allowed_expiry_hours.includes(currentExpiry)
+        ? currentExpiry
+        : latestSettings.default_expiry_hours;
+
     setEditForm({
       items: order.items.map((item) => ({
         food_name: item.food_name,
         quantity: item.quantity,
         unit: item.unit,
       })),
-      expiry_hours: order.expiry_hours,
+      expiry_hours: selectedExpiry,
       same_address: false,
       pickup: {
         address: order.pickup_address,
@@ -121,6 +204,7 @@ function MyFoodOrders() {
     });
 
     setEditingOrder(order);
+    setError("");
   };
 
   const updateField = (field, value) => {
@@ -176,26 +260,84 @@ function MyFoodOrders() {
     }));
   };
 
+  // UPDATE ORDER
   const handleUpdate = async (e) => {
     e.preventDefault();
+
+    if (!editForm || !editingOrder) return;
+
+    if (
+      editForm.items.some(
+        (item) =>
+          !item.food_name.trim() ||
+          !item.quantity ||
+          !Number.isFinite(Number(item.quantity)) ||
+          Number(item.quantity) <= 0
+      )
+    ) {
+      alert("Enter valid food names and quantities.");
+      return;
+    }
+
+    if (
+      !editForm.pickup.address.trim() ||
+      !editForm.pickup.district.trim() ||
+      !editForm.pickup.state.trim() ||
+      !/^\d{6}$/.test(editForm.pickup.pincode)
+    ) {
+      alert("Enter a valid pickup address and 6-digit pincode.");
+      return;
+    }
 
     try {
       setSaving(true);
       setError("");
 
+      // Check the latest admin configuration before saving.
+      const latestSettings = await loadExpirySettings();
+
+      if (!latestSettings) {
+        alert("Unable to load the latest admin expiry settings. Please try again.");
+        return;
+      }
+
+      const selectedExpiry = Number(editForm.expiry_hours);
+
+      if (
+        !latestSettings.allowed_expiry_hours.includes(selectedExpiry)
+      ) {
+        const newDefault = latestSettings.default_expiry_hours;
+
+        setEditForm((previous) => ({
+          ...previous,
+          expiry_hours: newDefault,
+        }));
+
+        alert(
+          `The admin has changed the allowed expiry durations. Your selection has been updated to ${newDefault} hours. Please review and save again.`
+        );
+
+        return;
+      }
+
       const response = await api.put(
         `orders/restaurant/${editingOrder.id}/update/`,
-        editForm
+        {
+          ...editForm,
+          expiry_hours: selectedExpiry,
+        }
       );
 
       alert(response.data.message || "Order updated successfully.");
 
       setEditingOrder(null);
       setEditForm(null);
+
       await loadOrders();
     } catch (err) {
       alert(
         err.response?.data?.error ||
+        err.response?.data?.detail ||
         "Unable to update food order."
       );
     } finally {
@@ -203,6 +345,7 @@ function MyFoodOrders() {
     }
   };
 
+  // DELETE ORDER
   const handleDelete = async (order) => {
     const confirmed = window.confirm(
       `Are you sure you want to delete ${order.order_code}?`
@@ -222,6 +365,7 @@ function MyFoodOrders() {
         err.response?.data?.error ||
         "Unable to delete food order."
       );
+
       await loadOrders();
     }
   };
@@ -248,8 +392,8 @@ function MyFoodOrders() {
 
         <button
           className="refresh-orders"
-          onClick={loadOrders}
-          disabled={loading}
+          onClick={handleRefresh}
+          disabled={loading || saving}
         >
           <RefreshCw size={17} />
           Refresh
@@ -287,6 +431,9 @@ function MyFoodOrders() {
       </div>
 
       {error && <div className="orders-error">{error}</div>}
+      {settingsError && (
+        <div className="orders-error">{settingsError}</div>
+      )}
 
       {orders.length === 0 ? (
         <div className="orders-empty">
@@ -369,6 +516,7 @@ function MyFoodOrders() {
                           <button
                             className="edit-order-button"
                             onClick={() => openEdit(order)}
+                            disabled={saving}
                           >
                             <Pencil size={15} />
                             Edit
@@ -377,6 +525,7 @@ function MyFoodOrders() {
                           <button
                             className="delete-order-button"
                             onClick={() => handleDelete(order)}
+                            disabled={saving}
                           >
                             <Trash2 size={15} />
                             Delete
@@ -398,7 +547,7 @@ function MyFoodOrders() {
         </div>
       )}
 
-      {/* View Order Modal */}
+      {/* VIEW ORDER MODAL */}
       {selectedOrder && (
         <div
           className="order-modal-overlay"
@@ -469,7 +618,6 @@ function MyFoodOrders() {
                 <p>No volunteer is currently assigned to this order.</p>
               )}
 
-              {/* Pickup Attempt History */}
               <h4 className="pickup-history-heading">
                 <History size={18} />
                 Pickup Attempt History
@@ -520,10 +668,13 @@ function MyFoodOrders() {
         </div>
       )}
 
-      {/* Edit Order Modal */}
+      {/* EDIT ORDER MODAL */}
       {editingOrder && editForm && (
         <div className="order-modal-overlay">
-          <form className="order-modal edit-order-modal" onSubmit={handleUpdate}>
+          <form
+            className="order-modal edit-order-modal"
+            onSubmit={handleUpdate}
+          >
             <div className="order-modal-heading">
               <div>
                 <h3>Edit Food Order</h3>
@@ -558,7 +709,7 @@ function MyFoodOrders() {
                   <input
                     type="number"
                     min="0.01"
-                    step="0.01"
+                    step="any"
                     placeholder="Quantity"
                     value={item.quantity}
                     onChange={(e) =>
@@ -614,15 +765,22 @@ function MyFoodOrders() {
                 onChange={(e) =>
                   updateField("expiry_hours", Number(e.target.value))
                 }
+                disabled={!settingsLoaded || saving}
+                required
               >
-                {[1, 2, 3, 4].map((hour) => (
+                {expirySettings.allowed_expiry_hours.map((hour) => (
                   <option key={hour} value={hour}>
-                    {hour} hour(s)
+                    {hour} {hour === 1 ? "Hour" : "Hours"}
+                    {hour === expirySettings.default_expiry_hours
+                      ? " (Default)"
+                      : ""}
                   </option>
                 ))}
               </select>
 
               <small>
+                Admin configured default:{" "}
+                {expirySettings.default_expiry_hours} hours.
                 Updating this order restarts its expiry countdown.
               </small>
 
@@ -680,7 +838,10 @@ function MyFoodOrders() {
                 Cancel
               </button>
 
-              <button type="submit" disabled={saving}>
+              <button
+                type="submit"
+                disabled={saving || !settingsLoaded}
+              >
                 {saving ? "Saving..." : "Save Changes"}
               </button>
             </div>

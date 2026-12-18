@@ -1,0 +1,20 @@
+
+.settings-page { padding: 24px; }
+.settings-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 12px; }
+.settings-heading h2 { display: flex; align-items: center; gap: 10px; }
+.settings-heading p, .settings-card p { color: #64748b; margin-top: 6px; }
+.settings-heading button, .settings-actions button { display: flex; align-items: center; gap: 8px; padding: 11px 16px; background: #2563eb; color: white; border: 0; border-radius: 7px; cursor: pointer; }
+.settings-card { background: white; padding: 24px; margin-bottom: 20px; border-radius: 10px; box-shadow: 0 2px 8px #0000000d; }
+.settings-card h3 { margin-bottom: 5px; }
+.settings-card > label { display: block; margin: 20px 0 8px; font-weight: 600; }
+.settings-card > input, .settings-card > select { width: 100%; max-width: 550px; padding: 11px; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
+.expiry-options { display: flex; flex-wrap: wrap; gap: 18px; }
+.expiry-option { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 7px; }
+.settings-card small { display: block; color: #64748b; margin-top: 12px; }
+.settings-actions { display: flex; justify-content: flex-end; }
+.settings-actions button:disabled { opacity: .6; cursor: not-allowed; }
+.settings-success, .settings-error { padding: 12px 16px; border-radius: 7px; margin-bottom: 16px; }
+.settings-success { background: #dcfce7; color: #166534; }
+.settings-error { background: #fee2e2; color: #991b1b; }
+.settings-message { padding: 30px; text-align: center; }
+@media (max-width: 600px) { .settings-page { padding: 14px; } .settings-heading { align-items: flex-start; flex-direction: column; } .settings-card { padding: 17px; } }
