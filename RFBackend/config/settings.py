@@ -92,7 +92,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'reusefood',
         'USER': 'root',
-        'PASSWORD': 'tharunsk4',
+        'PASSWORD': 'nexila',
         'HOST': 'localhost',
         'PORT': '3306',
     }
