@@ -1,4 +1,4 @@
-
+import { useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -8,35 +8,129 @@ import {
   Utensils,
   Package,
   BarChart3,
+  Settings,
+  X,
 } from "lucide-react";
-import { Settings } from "lucide-react";
-function Sidebar() {
+
+import "./Sidebar.css";
+
+function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   function logout() {
     localStorage.clear();
-    navigate("/login");
+
+    if (onClose) {
+      onClose();
+    }
+
+    navigate("/login", { replace: true });
   }
 
+  const navigationItems = [
+    {
+      path: "/admin/dashboard",
+      label: "Dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      path: "/admin/users",
+      label: "Manage Users",
+      icon: Users,
+    },
+    {
+      path: "/admin/donations",
+      label: "Food Donations",
+      icon: Package,
+    },
+    {
+      path: "/admin/reports",
+      label: "Reports",
+      icon: BarChart3,
+    },
+    {
+      path: "/admin/profile",
+      label: "My Profile",
+      icon: UserCircle,
+    },
+    {
+      path: "/admin/settings",
+      label: "Settings",
+      icon: Settings,
+    },
+  ];
+
   return (
-    <aside className="sidebar">
-      <h2><Utensils /> ReuseFood</h2>
+    <>
+      {isOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
 
-      <nav>
-        <NavLink to="/admin/dashboard"><LayoutDashboard /> Dashboard</NavLink>
-        <NavLink to="/admin/users"><Users /> Manage Users</NavLink>
-        <NavLink to="/admin/donations"><Package /> Food Donations</NavLink>
-        <NavLink to="/admin/reports"><BarChart3 /> Reports</NavLink>
-        <NavLink to="/admin/profile"><UserCircle /> My Profile</NavLink>
-    <NavLink to="/admin/settings">
-  <Settings /> Settings
-</NavLink>
-      </nav>
+      <aside
+        id="admin-sidebar"
+        className={`sidebar ${isOpen ? "sidebar-open" : ""}`}
+      >
+        <div className="sidebar-brand">
+          <h2>
+            <Utensils size={26} />
+            ReuseFood
+          </h2>
 
-      <button onClick={logout}>
-        <LogOut /> Logout
-      </button>
-    </aside>
+          <button
+            type="button"
+            className="sidebar-close"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <nav className="sidebar-nav">
+          {navigationItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  isActive ? "sidebar-link active" : "sidebar-link"
+                }
+              >
+                <Icon size={20} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <button
+          type="button"
+          className="sidebar-logout"
+          onClick={logout}
+        >
+          <LogOut size={20} />
+          <span>Logout</span>
+        </button>
+      </aside>
+    </>
   );
 }
 
